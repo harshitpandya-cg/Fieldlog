@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -18,10 +18,13 @@ import {
   HardDrive,
   Camera,
   MapPin,
+  Server,
 } from 'lucide-react-native';
+import ServerConfigModal from '../../components/ServerConfigModal';
 
 export default function AuthPortalGateway() {
   const router = useRouter();
+  const [serverModalVisible, setServerModalVisible] = useState(false);
 
   return (
     <ScrollView
@@ -29,6 +32,21 @@ export default function AuthPortalGateway() {
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
+      {/* Top Server Connection Bar */}
+      <View style={styles.topBarRow}>
+        <TouchableOpacity
+          style={styles.serverSettingsBtn}
+          onPress={() => setServerModalVisible(true)}
+          activeOpacity={0.8}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel="Server connection settings"
+        >
+          <Server size={14} color="#38bdf8" />
+          <Text style={styles.serverSettingsBtnText}>Server IP Settings</Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Brand Header */}
       <View style={styles.brandContainer}>
         <View style={styles.logoBadge} accessible={false}>
@@ -182,6 +200,11 @@ export default function AuthPortalGateway() {
       <Text style={styles.footerNotice}>
         FieldLog Enterprise v58.0.5 • Strict Role-Based Access Isolation
       </Text>
+
+      <ServerConfigModal
+        visible={serverModalVisible}
+        onClose={() => setServerModalVisible(false)}
+      />
     </ScrollView>
   );
 }
@@ -195,6 +218,28 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: 36,
     paddingBottom: 40,
+  },
+  topBarRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginBottom: 12,
+  },
+  serverSettingsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(2, 132, 199, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.35)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    minHeight: 36,
+  },
+  serverSettingsBtnText: {
+    color: '#38bdf8',
+    fontSize: 12,
+    fontWeight: '700',
   },
   brandContainer: {
     alignItems: 'center',

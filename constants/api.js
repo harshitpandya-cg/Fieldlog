@@ -1,7 +1,7 @@
 import axios from 'axios';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import { getStoredToken } from './secureStore';
+import { getStoredToken, getCustomServerUrl, saveCustomServerUrl } from './secureStore';
 
 /**
  * Determine the candidate backend API URLs in priority order based on the runtime environment.
@@ -28,9 +28,9 @@ export function getApiBaseCandidates() {
     }
   }
 
-  // 3. Known PC Wi-Fi LAN IP (for physical phone over local Wi-Fi)
-  candidates.push('http://10.227.24.216:5000/api/v1');
+  // 3. Known PC Wi-Fi LAN IPs (for physical phone over local Wi-Fi)
   candidates.push('http://192.168.1.81:5000/api/v1');
+  candidates.push('http://10.227.24.216:5000/api/v1');
 
   // 4. Android Studio Emulator loopback
   if (Platform.OS === 'android') {
@@ -51,8 +51,47 @@ let activeBaseUrl = getApiBaseCandidates()[0];
 export const API_BASE_URL = activeBaseUrl;
 export const FALLBACK_API_URL = 'http://localhost:5000/api/v1';
 
+export function getActiveBaseUrl() {
+  return activeBaseUrl;
+}
+
+export function setActiveBaseUrl(url) {
+  if (url) {
+    activeBaseUrl = url;
+  }
+}
+
 /**
- * Robust request executor with automatic fallback between LAN IP, Emulator IP, and localhost.
+ * Test connectivity to any candidate server URL.
+ */
+export async function testServerConnection(targetUrl) {
+  try {
+    let clean = (targetUrl || '').trim().replace(/\/+$/, '');
+    if (!clean) {
+      return { success: false, message: 'Server URL cannot be empty.' };
+    }
+    if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
+      clean = `http://${clean}`;
+    }
+    const healthUrl = clean.endsWith('/api/v1') ? `${clean}/health` : `${clean}/api/v1/health`;
+    const res = await axios.get(healthUrl, { timeout: 3500 });
+    const finalBaseUrl = clean.endsWith('/api/v1') ? clean : `${clean}/api/v1`;
+    return {
+      success: true,
+      status: res.status,
+      data: res.data,
+      url: finalBaseUrl,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: err.response?.data?.message || err.message || 'Server is not reachable',
+    };
+  }
+}
+
+/**
+ * Robust request executor with automatic fallback between Custom IP, LAN IP, Emulator IP, and localhost.
  */
 export async function requestWithFallback(method, path, data = null, customHeaders = {}) {
   const token = await getStoredToken();
@@ -64,9 +103,20 @@ export async function requestWithFallback(method, path, data = null, customHeade
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const allCandidates = getApiBaseCandidates();
-  // Try active candidate first, then the remaining candidates
-  const candidates = [activeBaseUrl, ...allCandidates.filter((u) => u !== activeBaseUrl)];
+  // Load custom persisted server URL if configured
+  const customUrl = await getCustomServerUrl();
+  const allCandidates = [];
+  if (customUrl && customUrl.trim()) {
+    let clean = customUrl.trim().replace(/\/+$/, '');
+    if (!clean.endsWith('/api/v1')) {
+      clean = `${clean}/api/v1`;
+    }
+    allCandidates.push(clean);
+  }
+  allCandidates.push(...getApiBaseCandidates());
+
+  const uniqueCandidates = [...new Set(allCandidates)];
+  const candidates = [activeBaseUrl, ...uniqueCandidates.filter((u) => u !== activeBaseUrl)];
 
   let lastError = null;
 
@@ -78,7 +128,7 @@ export async function requestWithFallback(method, path, data = null, customHeade
         url,
         data,
         headers,
-        timeout: 10000,
+        timeout: 4000,
       });
       activeBaseUrl = baseUrl; // Remember working server address
       return response;

@@ -4,6 +4,7 @@ const TOKEN_KEY = 'fieldlog_jwt_token';
 const USER_KEY = 'fieldlog_user_data';
 const BIOMETRIC_KEY = 'fieldlog_biometric_enabled';
 const BIOMETRIC_CREDS_KEY = 'fieldlog_biometric_credentials';
+const CUSTOM_SERVER_URL_KEY = 'fieldlog_custom_server_url';
 
 /**
  * Native Feature 7: Secure Hardware Storage
@@ -99,5 +100,39 @@ export async function clearBiometricCredentials() {
     await SecureStore.deleteItemAsync(BIOMETRIC_CREDS_KEY);
   } catch (e) {
     console.warn('[SecureStore] Failed to clear biometric credentials:', e);
+  }
+}
+
+/**
+ * Custom Backend Server URL:
+ * Allows user to configure the backend server address (e.g., custom Wi-Fi IP, ngrok, or cloud URL)
+ * directly in the standalone APK without rebuilding the app.
+ */
+export async function saveCustomServerUrl(url) {
+  try {
+    if (!url || !url.trim()) {
+      await SecureStore.deleteItemAsync(CUSTOM_SERVER_URL_KEY);
+    } else {
+      await SecureStore.setItemAsync(CUSTOM_SERVER_URL_KEY, url.trim());
+    }
+  } catch (e) {
+    console.warn('[SecureStore] Failed to save custom server URL:', e);
+  }
+}
+
+export async function getCustomServerUrl() {
+  try {
+    return await SecureStore.getItemAsync(CUSTOM_SERVER_URL_KEY);
+  } catch (e) {
+    console.warn('[SecureStore] Failed to get custom server URL:', e);
+    return null;
+  }
+}
+
+export async function clearCustomServerUrl() {
+  try {
+    await SecureStore.deleteItemAsync(CUSTOM_SERVER_URL_KEY);
+  } catch (e) {
+    console.warn('[SecureStore] Failed to clear custom server URL:', e);
   }
 }

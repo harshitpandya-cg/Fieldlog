@@ -23,8 +23,10 @@ import {
   ArrowLeft,
   Shield,
   CheckCircle2,
+  Server,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../hooks/useAuth';
+import ServerConfigModal from '../../components/ServerConfigModal';
 
 export default function SupervisorLoginScreen() {
   const router = useRouter();
@@ -41,6 +43,7 @@ export default function SupervisorLoginScreen() {
   const [password, setPassword] = useState('FieldLog2026!');
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [serverModalVisible, setServerModalVisible] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -105,17 +108,31 @@ export default function SupervisorLoginScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Navigation Bar */}
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.replace('/(auth)')}
-          activeOpacity={0.8}
-          accessible={true}
-          accessibilityRole="button"
-          accessibilityLabel="Back to portal selector"
-        >
-          <ArrowLeft size={16} color="#38bdf8" />
-          <Text style={styles.backButtonText}>All Portals</Text>
-        </TouchableOpacity>
+        <View style={styles.navBarRow}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => router.replace('/(auth)')}
+            activeOpacity={0.8}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel="Back to portal selector"
+          >
+            <ArrowLeft size={16} color="#38bdf8" />
+            <Text style={styles.backButtonText}>All Portals</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.serverSettingsBtn}
+            onPress={() => setServerModalVisible(true)}
+            activeOpacity={0.8}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel="Server connection settings"
+          >
+            <Server size={14} color="#38bdf8" />
+            <Text style={styles.serverSettingsBtnText}>Server IP</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Brand Header */}
         <View style={styles.brandContainer}>
@@ -137,8 +154,20 @@ export default function SupervisorLoginScreen() {
         <View style={styles.card}>
           {errorMsg ? (
             <View style={styles.errorContainer} accessible={true} accessibilityRole="alert">
-              <ShieldAlert size={16} color="#ef4444" style={{ marginRight: 6 }} />
-              <Text style={styles.errorText}>{errorMsg}</Text>
+              <View style={styles.errorHeaderRow}>
+                <ShieldAlert size={16} color="#ef4444" style={{ marginRight: 6 }} />
+                <Text style={styles.errorText}>{errorMsg}</Text>
+              </View>
+              {errorMsg.toLowerCase().includes('connect') || errorMsg.toLowerCase().includes('server') ? (
+                <TouchableOpacity
+                  style={styles.errorConfigBtn}
+                  onPress={() => setServerModalVisible(true)}
+                  activeOpacity={0.8}
+                >
+                  <Server size={14} color="#fca5a5" />
+                  <Text style={styles.errorConfigBtnText}>Configure Server IP / Host</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : null}
 
@@ -277,6 +306,12 @@ export default function SupervisorLoginScreen() {
             Field Inspector or Technician? <Text style={{ color: '#2dd4bf', fontWeight: '700' }}>Inspector Terminal →</Text>
           </Text>
         </TouchableOpacity>
+
+        <ServerConfigModal
+          visible={serverModalVisible}
+          onClose={() => setServerModalVisible(false)}
+          onServerSaved={() => setErrorMsg('')}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -292,14 +327,35 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 40,
   },
+  navBarRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    alignSelf: 'flex-start',
-    marginBottom: 16,
     paddingVertical: 6,
     minHeight: 44,
+  },
+  serverSettingsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(2, 132, 199, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.4)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    minHeight: 36,
+  },
+  serverSettingsBtnText: {
+    color: '#38bdf8',
+    fontSize: 12,
+    fontWeight: '700',
   },
   backButtonText: {
     color: '#38bdf8',
@@ -365,14 +421,36 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   errorContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'column',
+    alignItems: 'stretch',
     backgroundColor: 'rgba(239, 68, 68, 0.12)',
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.3)',
     borderRadius: 8,
     padding: 10,
     marginBottom: 14,
+  },
+  errorHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  errorConfigBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 8,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    backgroundColor: 'rgba(239, 68, 68, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.4)',
+    borderRadius: 8,
+  },
+  errorConfigBtnText: {
+    color: '#fca5a5',
+    fontSize: 12,
+    fontWeight: '700',
   },
   errorText: {
     color: '#f87171',

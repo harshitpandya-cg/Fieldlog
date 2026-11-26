@@ -12,8 +12,9 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Shield, Lock, Mail, Fingerprint, ArrowRight, UserPlus, CheckCircle } from 'lucide-react-native';
+import { Shield, Lock, Mail, Fingerprint, ArrowRight, UserPlus, CheckCircle, Server } from 'lucide-react-native';
 import { useAuthStore } from '../../hooks/useAuth';
+import ServerConfigModal from '../../components/ServerConfigModal';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -31,6 +32,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('FieldLog2026!');
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [serverModalVisible, setServerModalVisible] = useState(false);
 
   useEffect(() => {
     if (prefillEmail) {
@@ -107,6 +109,16 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {/* Top Server Config Link */}
+        <TouchableOpacity
+          style={styles.serverSettingsBtn}
+          onPress={() => setServerModalVisible(true)}
+          activeOpacity={0.8}
+        >
+          <Server size={14} color="#2dd4bf" />
+          <Text style={styles.serverSettingsBtnText}>Server IP Settings</Text>
+        </TouchableOpacity>
+
         {/* Brand Header */}
         <View style={styles.brandContainer}>
           <View style={styles.logoBadge}>
@@ -131,6 +143,16 @@ export default function LoginScreen() {
           {errorMsg ? (
             <View style={styles.errorContainer}>
               <Text style={styles.errorText}>{errorMsg}</Text>
+              {errorMsg.toLowerCase().includes('connect') || errorMsg.toLowerCase().includes('server') ? (
+                <TouchableOpacity
+                  style={styles.errorConfigBtn}
+                  onPress={() => setServerModalVisible(true)}
+                  activeOpacity={0.8}
+                >
+                  <Server size={14} color="#fca5a5" />
+                  <Text style={styles.errorConfigBtnText}>Configure Server IP / Host</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : null}
 
@@ -258,6 +280,12 @@ export default function LoginScreen() {
             Secured with bcrypt password hashing and persistent JWT authentication.
           </Text>
         </View>
+
+        <ServerConfigModal
+          visible={serverModalVisible}
+          onClose={() => setServerModalVisible(false)}
+          onServerSaved={() => setErrorMsg('')}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -323,6 +351,24 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 1,
   },
+  serverSettingsBtn: {
+    alignSelf: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(20, 184, 166, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(45, 212, 191, 0.4)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    marginBottom: 12,
+  },
+  serverSettingsBtnText: {
+    color: '#2dd4bf',
+    fontSize: 12,
+    fontWeight: '700',
+  },
   card: {
     backgroundColor: '#111d3d',
     borderRadius: 20,
@@ -359,6 +405,24 @@ const styles = StyleSheet.create({
     color: '#f87171',
     fontSize: 12,
     fontWeight: '500',
+  },
+  errorConfigBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 8,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    backgroundColor: 'rgba(239, 68, 68, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.4)',
+    borderRadius: 8,
+  },
+  errorConfigBtnText: {
+    color: '#fca5a5',
+    fontSize: 12,
+    fontWeight: '700',
   },
   inputGroup: {
     marginBottom: 14,
