@@ -1,28 +1,21 @@
 const { z } = require('zod');
 
 const createTaskSchema = z.object({
-  title: z.string().min(3, 'Title must be at least 3 characters').max(150),
-  description: z.string().min(5, 'Description must be at least 5 characters'),
-  category: z.enum([
-    'road_potholes',
-    'drainage_systems',
-    'streetlights',
-    'public_facilities',
-    'construction',
-    'general_maintenance',
-  ]),
-  priority: z.enum(['low', 'medium', 'high', 'critical']),
+  title: z.string().min(1, 'Title is required').max(150),
+  description: z.string().optional().default('Standard infrastructure safety inspection.'),
+  category: z.string().optional().default('general_maintenance'),
+  priority: z.enum(['low', 'medium', 'high', 'critical']).default('medium'),
   assignedTo: z.string().min(1, 'Please select an inspector to assign'),
   location: z.object({
     coordinates: z
       .array(z.number())
-      .length(2, 'Coordinates must be [longitude, latitude]'),
-    address: z.string().min(3, 'Please provide an address or site description'),
-    siteName: z.string().optional(),
+      .length(2, 'Coordinates must be [longitude, latitude]')
+      .optional()
+      .default([72.5714, 23.0225]),
+    address: z.string().min(1, 'Please provide an address or area name').default('Infrastructure Site'),
+    siteName: z.string().optional().default(''),
   }),
-  deadline: z.string().refine((val) => !isNaN(Date.parse(val)), {
-    message: 'Please provide a valid deadline date',
-  }),
+  deadline: z.string().optional().default(() => new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()),
   specialInstructions: z.string().optional(),
   checklistTemplate: z
     .array(

@@ -79,18 +79,7 @@ const taskSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: {
-        values: [
-          'road_potholes',
-          'drainage_systems',
-          'streetlights',
-          'public_facilities',
-          'construction',
-          'general_maintenance',
-        ],
-        message: '{VALUE} is not a supported inspection category',
-      },
-      required: true,
+      trim: true,
       default: 'general_maintenance',
     },
     priority: {

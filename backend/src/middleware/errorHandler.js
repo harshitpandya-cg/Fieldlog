@@ -20,9 +20,13 @@ function errorHandler(err, req, res, next) {
       message: e.message,
     }));
 
+    const friendlyDetail = formattedErrors.map((e) => `${e.field}: ${e.message}`).join(', ');
+
     return res.status(400).json({
       success: false,
-      message: 'Some of the provided information is invalid or incomplete.',
+      message: friendlyDetail
+        ? `Invalid or incomplete information: ${friendlyDetail}`
+        : 'Some of the provided information is invalid or incomplete.',
       errors: formattedErrors,
     });
   }
