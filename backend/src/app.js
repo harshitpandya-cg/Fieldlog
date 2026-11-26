@@ -24,7 +24,7 @@ app.use(
   })
 );
 
-// CORS configuration
+// CORS configuration (allow requests from mobile apps and web clients)
 app.use(
   cors({
     origin: '*',
@@ -59,12 +59,31 @@ const limiter = rateLimit({
 });
 app.use('/api', limiter);
 
+// Root landing endpoint (friendly verification for browser & connectivity checks)
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    platform: 'FieldLog — Smart Field Inspection & Reporting Platform',
+    version: '58.0.5',
+    status: 'Operational',
+    timestamp: new Date().toISOString(),
+    api: '/api/v1',
+    endpoints: {
+      health: 'GET /api/v1/health',
+      register: 'POST /api/v1/auth/register',
+      login: 'POST /api/v1/auth/login',
+      tasks: 'GET /api/v1/tasks/my-tasks',
+      sync: 'POST /api/v1/reports/sync',
+    },
+  });
+});
+
 // Health check endpoint
 app.get('/api/v1/health', (req, res) => {
   res.status(200).json({
     success: true,
     platform: 'FieldLog — Smart Field Inspection & Reporting Platform',
-    version: '1.0.0',
+    version: '58.0.5',
     status: 'Operational',
     timestamp: new Date().toISOString(),
   });

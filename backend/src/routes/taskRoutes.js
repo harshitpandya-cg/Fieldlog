@@ -6,8 +6,8 @@ const { verifyAuth, requireRole } = require('../middleware/auth');
 // All task routes require authentication
 router.use(verifyAuth);
 
-// Inspector task retrieval (offline sync source)
-router.get('/my-tasks', requireRole('inspector'), taskController.getMyTasks);
+// Task retrieval (offline sync source for inspectors, citywide task source for supervisors)
+router.get('/my-tasks', requireRole('inspector', 'supervisor'), taskController.getMyTasks);
 
 // General tasks list (Supervisor sees all, Inspector sees filtered)
 router.get('/', taskController.getTasks);

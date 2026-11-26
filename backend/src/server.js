@@ -4,6 +4,7 @@ const app = require('./app');
 const { connectDB } = require('./config/db');
 
 const PORT = process.env.PORT || 5000;
+const HOST = '0.0.0.0';
 
 async function startServer() {
   try {
@@ -16,9 +17,11 @@ async function startServer() {
 
     const server = http.createServer(app);
 
-    server.listen(PORT, () => {
-      console.log(`[Server] FieldLog API running on http://localhost:${PORT}`);
-      console.log(`[Server] Health check: http://localhost:${PORT}/api/v1/health`);
+    server.listen(PORT, HOST, () => {
+      console.log(`[Server] FieldLog API running on:`);
+      console.log(`  - Local:   http://localhost:${PORT}`);
+      console.log(`  - Network: http://192.168.1.81:${PORT}`);
+      console.log(`  - Health:  http://localhost:${PORT}/api/v1/health`);
       console.log('--------------------------------------------------');
     });
 
