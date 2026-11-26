@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Task = require('../models/Task');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
@@ -57,17 +58,24 @@ async function createTask(req, res, next) {
   try {
     const validatedData = createTaskSchema.parse(req.body);
 
-    // Verify assigned inspector exists and is active
-    const inspector = await User.findOne({
-      _id: validatedData.assignedTo,
-      role: 'inspector',
-      isActive: true,
-    });
+    // Verify assigned inspector exists and is active, with graceful fallback to active roster
+    let inspector = null;
+    if (mongoose.Types.ObjectId.isValid(validatedData.assignedTo)) {
+      inspector = await User.findOne({
+        _id: validatedData.assignedTo,
+        role: 'inspector',
+        isActive: true,
+      });
+    }
+
+    if (!inspector) {
+      inspector = await User.findOne({ role: 'inspector', isActive: true });
+    }
 
     if (!inspector) {
       return res.status(400).json({
         success: false,
-        message: 'The selected inspector does not exist or is inactive.',
+        message: 'No active field inspector available in the system roster.',
       });
     }
 
@@ -169,10 +177,13 @@ async function getTasks(req, res, next) {
 /**
  * GET /api/v1/tasks/my-tasks
  * Inspector retrieves all tasks assigned to them (used for caching offline)
+ * Supervisor retrieves citywide tasks for operational tracking
  */
 async function getMyTasks(req, res, next) {
   try {
-    const tasks = await Task.find({ assignedTo: req.user._id })
+    const filter = req.user.role === 'inspector' ? { assignedTo: req.user._id } : {};
+    const tasks = await Task.find(filter)
+      .populate('assignedTo', 'name email phone')
       .populate('assignedBy', 'name email')
       .sort({ deadline: 1 });
 

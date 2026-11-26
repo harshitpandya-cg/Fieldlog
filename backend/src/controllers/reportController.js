@@ -1,5 +1,6 @@
 const Report = require('../models/Report');
 const Task = require('../models/Task');
+const User = require('../models/User');
 const Notification = require('../models/Notification');
 const { syncReportSchema, reviewReportSchema } = require('../validators/reportValidator');
 
@@ -47,15 +48,22 @@ async function syncReport(req, res, next) {
         task.status = 'submitted';
         await task.save();
 
-        // Notify supervisor
-        await Notification.create({
-          userId: task.assignedBy,
-          type: 'report_submitted',
-          title: `Updated Inspection Report: ${task.title}`,
-          message: `${req.user.name} submitted revised inspection report for ${task.location.address}.`,
-          relatedTaskId: task._id,
-          relatedReportId: report._id,
-        });
+        // Broadcast notification to all active command supervisors
+        const supervisors = await User.find({ role: 'supervisor', isActive: true });
+        const targetSupervisorIds = new Set();
+        if (task.assignedBy) targetSupervisorIds.add(task.assignedBy.toString());
+        supervisors.forEach((s) => targetSupervisorIds.add(s._id.toString()));
+
+        for (const sId of targetSupervisorIds) {
+          await Notification.create({
+            userId: sId,
+            type: 'report_submitted',
+            title: `Updated Inspection Report: ${task.title}`,
+            message: `${req.user.name} submitted revised inspection report for ${task.location?.address || 'Site'}.`,
+            relatedTaskId: task._id,
+            relatedReportId: report._id,
+          });
+        }
 
         return res.status(200).json({
           success: true,
@@ -95,18 +103,25 @@ async function syncReport(req, res, next) {
     task.completedReportId = report._id;
     await task.save();
 
-    // Notify supervisor of new submission
-    await Notification.create({
-      userId: task.assignedBy,
-      type: 'report_submitted',
-      title: `New Report Submitted: ${task.title}`,
-      message: `${req.user.name} completed inspection at ${task.location.address} with ${validatedData.observations.length} observations.`,
-      relatedTaskId: task._id,
-      relatedReportId: report._id,
-    });
+    // Broadcast notification to all active command supervisors
+    const supervisors = await User.find({ role: 'supervisor', isActive: true });
+    const targetSupervisorIds = new Set();
+    if (task.assignedBy) targetSupervisorIds.add(task.assignedBy.toString());
+    supervisors.forEach((s) => targetSupervisorIds.add(s._id.toString()));
+
+    for (const sId of targetSupervisorIds) {
+      await Notification.create({
+        userId: sId,
+        type: 'report_submitted',
+        title: `New Report Submitted: ${task.title}`,
+        message: `${req.user.name} completed inspection at ${task.location?.address || 'Site'} with ${validatedData.observations.length} observations.`,
+        relatedTaskId: task._id,
+        relatedReportId: report._id,
+      });
+    }
 
     const populatedReport = await Report.findById(report._id)
-      .populate('inspectorId', 'name email phone')
+      .populate('inspectorId', 'name email phone department')
       .populate('taskId');
 
     return res.status(201).json({
@@ -146,7 +161,7 @@ async function getReports(req, res, next) {
     }
 
     const reports = await Report.find(query)
-      .populate('inspectorId', 'name email phone')
+      .populate('inspectorId', 'name email phone department')
       .populate('taskId', 'title category priority location deadline status')
       .populate('reviewedBy', 'name email')
       .sort({ createdAt: -1 });
@@ -252,7 +267,7 @@ async function reviewReport(req, res, next) {
     });
 
     const populatedReport = await Report.findById(id)
-      .populate('inspectorId', 'name email phone')
+      .populate('inspectorId', 'name email phone department')
       .populate('taskId')
       .populate('reviewedBy', 'name email');
 

@@ -52,7 +52,7 @@ async function getInspectors(req, res, next) {
               $cond: [
                 {
                   $and: [
-                    { $nin: ['$status', ['completed', 'cancelled']] },
+                    { $not: [{ $in: ['$status', ['completed', 'cancelled']] }] },
                     { $lt: ['$deadline', new Date()] },
                   ],
                 },
